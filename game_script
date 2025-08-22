@@ -1,0 +1,95 @@
+#!/bin/bash
+
+init_board() {
+    board=(1 2 3 4 5 6 7 8 9)
+}
+
+display_board() {
+    dialog --title "Tic Tac Toe" --msgbox " 
+    ${board[0]} | ${board[1]} | ${board[2]}
+    ---+---+---
+    ${board[3]} | ${board[4]} | ${board[5]}
+    ---+---+---
+    ${board[6]} | ${board[7]} | ${board[8]}
+    " 15 30
+}
+
+check_winner() {
+    win_combinations=(
+        "0 1 2" "3 4 5" "6 7 8"
+        "0 3 6" "1 4 7" "2 5 8"
+        "0 4 8" "2 4 6"
+    )
+
+    for combo in "${win_combinations[@]}"; do
+        set -- $combo
+        if [ "${board[$1]}" == "$1" ] || [ "${board[$2]}" == "$2" ] || [ "${board[$3]}" == "$3" ]; then
+            continue
+        fi
+
+        if [ "${board[$1]}" == "${board[$2]}" ] && [ "${board[$2]}" == "${board[$3]}" ]; then
+            winner="${board[$1]}"
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+check_draw() {
+    for i in "${board[@]}"; do
+        if [[ "$i" =~ [1-9] ]]; then
+            return 1
+        fi
+    done
+    return 0
+}
+
+init_board
+current_player="X"
+winner=""
+
+while true; do
+    display_board
+    move=$(dialog --title "Tic Tac Toe" --inputbox "Player $current_player's Turn: Enter a number (1-9) to make your move" 10 30 3>&1 1>&2 2>&3 3>&-)
+
+    if ! [[ "$move" =~ ^[1-9]$ ]]; then
+        dialog --msgbox "Invalid move! Enter a number between 1 and 9." 10 30
+        continue
+    fi
+
+    if [[ "${board[$((move - 1))]}" == "X" || "${board[$((move - 1))]}" == "O" ]]; then
+        dialog --msgbox "Invalid move! Spot already taken." 10 30
+        continue
+    fi
+
+    board[$((move - 1))]="$current_player"
+
+    if check_winner; then
+        display_board
+        dialog --msgbox "Player $winner wins!" 10 30
+        break
+    fi
+
+    if check_draw; then
+        display_board
+        dialog --msgbox "It's a draw!" 10 30
+        break
+    fi
+
+    if [ "$current_player" == "X" ]; then
+        current_player="O"
+    else
+        current_player="X"
+    fi
+done
+
+dialog --title "Play Again?" --yesno "Do you want to play again?" 10 30
+response=$?
+if [ $response -eq 0 ]; then
+    exec "$0"
+else
+    dialog --msgbox "Thanks for playing!" 10 30
+    clear
+    exit 0
+fi
